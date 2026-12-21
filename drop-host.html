@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Quick Drop - รันโค้ดและสร้างลิงก์ทันที</title>
+  <style>
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: #f3f5f8; margin: 0; padding: 20px; display: flex; justify-content: center; color: #1f2937; }
+    .container { background: #fff; width: 100%; max-width: 500px; border-radius: 16px; padding: 24px; box-shadow: 0 4px 20px rgba(0,0,0,0.06); }
+    h1 { text-align: center; font-size: 24px; margin: 0 0 6px; color: #111827; }
+    p.subtitle { text-align: center; font-size: 14px; color: #6b7280; margin: 0 0 20px; }
+    
+    .domain-box { display: flex; border: 1.5px solid #d1d5db; border-radius: 10px; overflow: hidden; margin-bottom: 18px; }
+    .domain-box input { flex: 1; border: none; padding: 12px; font-size: 15px; outline: none; }
+    .domain-box span { background: #f9fafb; padding: 12px 14px; color: #2563eb; font-weight: 600; font-size: 14px; border-left: 1px solid #e5e7eb; }
+
+    .tabs { display: flex; border-bottom: 2px solid #e5e7eb; margin-bottom: 18px; }
+    .tab { flex: 1; text-align: center; padding: 10px; font-weight: 600; color: #6b7280; cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -2px; }
+    .tab.active { color: #2563eb; border-bottom-color: #2563eb; }
+
+    .drop-zone { border: 2px dashed #93c5fd; background: #eff6ff; border-radius: 12px; padding: 32px 16px; text-align: center; cursor: pointer; transition: 0.2s; }
+    .drop-zone:hover { background: #dbeafe; }
+    .btn { background: #2563eb; color: #fff; border: none; padding: 12px 24px; border-radius: 25px; font-size: 15px; font-weight: 600; cursor: pointer; width: 100%; margin-top: 12px; }
+    .btn:hover { background: #1d4ed8; }
+    
+    textarea { width: 100%; height: 200px; border: 1.5px solid #d1d5db; border-radius: 10px; padding: 12px; font-family: monospace; font-size: 13px; resize: vertical; outline: none; }
+    
+    .result-card { display: none; margin-top: 20px; padding: 16px; background: #ecfdf5; border: 1px solid #10b981; border-radius: 12px; }
+    .result-title { font-weight: 700; color: #065f46; font-size: 15px; margin-bottom: 8px; }
+    .link-box { display: flex; gap: 8px; align-items: center; background: #fff; padding: 8px 12px; border-radius: 8px; border: 1px solid #a7f3d0; }
+    .link-box a { flex: 1; color: #2563eb; font-weight: 600; font-size: 14px; text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .copy-btn { background: #10b981; color: #fff; border: none; padding: 6px 12px; border-radius: 6px; font-size: 12px; cursor: pointer; font-weight: 600; }
+    
+    .history { margin-top: 24px; border-top: 1px solid #e5e7eb; padding-top: 16px; }
+    .history h3 { font-size: 14px; color: #4b5563; margin: 0 0 10px; }
+    .history-item { display: flex; justify-content: space-between; align-items: center; padding: 8px 10px; background: #f9fafb; border-radius: 8px; margin-bottom: 6px; font-size: 13px; }
+    .history-item button { background: #2563eb; color: #fff; border: none; padding: 4px 10px; border-radius: 6px; cursor: pointer; font-size: 12px; }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <h1>Quick Drop Hosting</h1>
+  <p class="subtitle">อัปโหลดไฟล์หรือวางโค้ด เพื่อสร้างลิงก์เว็บไซต์ทันที</p>
+
+  <div class="domain-box">
+    <input type="text" id="domainInput" placeholder="ตั้งชื่อเว็บของคุณ (เช่น my-app)">
+    <span>.web.app</span>
+  </div>
+
+  <div class="tabs">
+    <div class="tab active" onclick="switchTab('upload')">Upload Files</div>
+    <div class="tab" onclick="switchTab('paste')">Paste Code</div>
+  </div>
+
+  <!-- แท็บอัปโหลดไฟล์ -->
+  <div id="uploadSection">
+    <div class="drop-zone" onclick="document.getElementById('fileInput').click()">
+      <div style="font-size: 36px; margin-bottom: 8px;">☁️</div>
+      <div style="font-weight: 600; color: #1e40af;">แตะเพื่อเลือกไฟล์ HTML / JS</div>
+      <div style="font-size: 12px; color: #6b7280; margin-top: 4px;">รองรับการรันโค้ดหน้าเว็บทันที</div>
+      <input type="file" id="fileInput" accept=".html,.htm,.txt,.js" style="display:none" onchange="handleFileUpload(event)">
+    </div>
+  </div>
+
+  <!-- แท็บวางโค้ด -->
+  <div id="pasteSection" style="display:none;">
+    <textarea id="codeInput" placeholder="วางโค้ด HTML ของคุณที่นี่...&#10;เช่น <h1>สวัสดีชาวโลก!</h1>"></textarea>
+    <button class="btn" onclick="deployFromCode()">สร้างลิงก์เว็บไซต์ทันที 🚀</button>
+  </div>
+
+  <!-- แสดงลิงก์เมื่อรันสำเร็จ -->
+  <div class="result-card" id="resultCard">
+    <div class="result-title">✅ สร้างลิงก์เว็บไซต์สำเร็จ!</div>
+    <div class="link-box">
+      <a id="generatedLink" href="#" target="_blank">https://web.app</a>
+      <button class="copy-btn" onclick="copyLink()">คัดลอก</button>
+    </div>
+    <button class="btn" style="background:#059669; margin-top:10px;" onclick="openLiveSite()">เปิดหน้าเว็บไซต์ทันที ↗</button>
+  </div>
+
+  <!-- ประวัติเว็บที่สร้างไว้ -->
+  <div class="history" id="historySection" style="display:none;">
+    <h3>📂 เว็บไซต์ที่รันล่าสุด</h3>
+    <div id="historyList"></div>
+  </div>
+</div>
+
+<script>
+  let currentBlobUrl = "";
+  let currentFakeDomain = "";
+
+  function switchTab(tab) {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    if (tab === 'upload') {
+      document.querySelectorAll('.tab')[0].classList.add('active');
+      document.getElementById('uploadSection').style.display = 'block';
+      document.getElementById('pasteSection').style.display = 'none';
+    } else {
+      document.querySelectorAll('.tab')[1].classList.add('active');
+      document.getElementById('uploadSection').style.display = 'none';
+      document.getElementById('pasteSection').style.display = 'block';
+    }
+  }
+
+  function handleFileUpload(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function(e) {
+      let content = e.target.result;
+      if (file.name.endsWith('.js')) {
+        content = `<!DOCTYPE html><html><body><script>${content}<\/script></body></html>`;
+      }
+      const defaultName = file.name.replace(/\.[^/.]+$/, "");
+      if (!document.getElementById('domainInput').value) {
+        document.getElementById('domainInput').value = defaultName;
+      }
+      createLiveLink(content);
+    };
+    reader.readAsText(file);
+  }
+
+  function deployFromCode() {
+    const code = document.getElementById('codeInput').value.trim();
+    if (!code) return alert("กรุณาวางโค้ดก่อนกดสร้างลิงก์ครับ");
+    createLiveLink(code);
+  }
+
+  function createLiveLink(htmlContent) {
+    let domain = document.getElementById('domainInput').value.trim().toLowerCase().replace(/[^a-z0-9-]/g, '-');
+    if (!domain) domain = 'site-' + Math.floor(1000 + Math.random() * 9000);
+    
+    currentFakeDomain = `https://${domain}.web.app`;
+    
+    // สร้าง Blob URL เพื่อให้รันโค้ด HTML ได้จริงทันทีบนเบราว์เซอร์
+    const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
+    currentBlobUrl = URL.createObjectURL(blob);
+
+    const linkEl = document.getElementById('generatedLink');
+    linkEl.textContent = currentFakeDomain;
+    linkEl.href = currentBlobUrl;
+
+    document.getElementById('resultCard').style.display = 'block';
+    saveHistory(domain, htmlContent);
+  }
+
+  function openLiveSite() {
+    if (currentBlobUrl) window.open(currentBlobUrl, '_blank');
+  }
+
+  function copyLink() {
+    navigator.clipboard.writeText(currentBlobUrl);
+    alert("คัดลอกลิงก์สำหรับเปิดรันโค้ดแล้ว!");
+  }
+
+  function saveHistory(domain, code) {
+    let list = JSON.parse(localStorage.getItem('quickDropSites') || '[]');
+    list.unshift({ domain, code, time: new Date().toLocaleTimeString('th-TH') });
+    if (list.length > 10) list.pop();
+    localStorage.setItem('quickDropSites', JSON.stringify(list));
+    renderHistory();
+  }
+
+  function renderHistory() {
+    let list = JSON.parse(localStorage.getItem('quickDropSites') || '[]');
+    if (list.length === 0) return;
+    document.getElementById('historySection').style.display = 'block';
+    const container = document.getElementById('historyList');
+    container.innerHTML = list.map((item, idx) => `
+      <div class="history-item">
+        <span>🌐 <b>${item.domain}.web.app</b> <small style="color:#6b7280">(${item.time})</small></span>
+        <button onclick="reopenHistory(${idx})">เปิดเว็บ</button>
+      </div>
+    `).join('');
+  }
+
+  function reopenHistory(idx) {
+    let list = JSON.parse(localStorage.getItem('quickDropSites') || '[]');
+    const blob = new Blob([list[idx].code], { type: 'text/html;charset=utf-8' });
+    window.open(URL.createObjectURL(blob), '_blank');
+  }
+
+  renderHistory();
+</script>
+</body>
+</html>
